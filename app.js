@@ -3,7 +3,7 @@
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { openReport } from "./report.js";
-import { RENDERS, CHAPTERS, FILM, img, byView, byFloor, bySec } from "./renders.js";
+import { RENDERS, TOUR, CHAPTERS, FILM, img, byView, byFloor, bySec } from "./renders.js";
 import { SHEETS, sheetImg, sheetsFor } from "./sheets.js";
 
 const P = (x, y, z) => new THREE.Vector3(x, z, -y);
@@ -179,7 +179,7 @@ $("#time").addEventListener("input", (e) => { state.hour = +e.target.value; upda
 $$("[data-season]").forEach((b) => b.addEventListener("click", () => { state.day = +b.dataset.season; exclusive($$("[data-season]"), b); updateSun(); }));
 $("#ctxToggle").addEventListener("change", (e) => { if (groups["주변건물"]) groups["주변건물"].visible = e.target.checked; });
 $("#legalToggle").addEventListener("change", (e) => { if (groups["법규볼륨"]) groups["법규볼륨"].visible = e.target.checked; });
-$$("[data-view]").forEach((b) => b.addEventListener("click", () => { exclusive($$("[data-view]"), b); goView(b.dataset.view); thumbs("#viewThumbs", byView(b.dataset.view), { view: b.dataset.view }); }));
+$$("[data-view]").forEach((b) => b.addEventListener("click", () => { exclusive($$("[data-view]"), b); const t = TOUR.find((r) => r.view === b.dataset.view); thumbs("#viewThumbs", byView(b.dataset.view), { view: b.dataset.view }); t ? openRender(t.id) : goView(b.dataset.view); }));
 $$("[data-floor]").forEach((b) => b.addEventListener("click", () => {
   exclusive($$("[data-floor]"), b); closeRender(false); thumbs("#floorThumbs", byFloor(b.dataset.floor), b.dataset.floor === "all" ? null : { floor: b.dataset.floor });
   const f = b.dataset.floor === "all" ? null : b.dataset.floor;
@@ -205,7 +205,7 @@ $$(".dock-btn").forEach((b) => b.addEventListener("click", () => {
 }));
 
 // ---------------------------------------------------------------- 렌더 ↔ 3D (갤러리 = 3D 안의 카메라 자리들)
-const RMAP = Object.fromEntries(RENDERS.map((r) => [r.id, r]));
+const RMAP = Object.fromEntries([...RENDERS, ...TOUR].map((r) => [r.id, r]));
 const ORDER = CHAPTERS.flatMap(([k]) => RENDERS.filter((r) => r.ch === k));
 function media(src, big) {
   if (src.endsWith(".mp4")) return `<video src="assets/${src}" ${big ? "controls autoplay" : "muted loop autoplay playsinline"}></video>`;
@@ -224,17 +224,20 @@ function fovFor(lens) {
   return (out * 180) / Math.PI;
 }
 const rov = $("#rov"), rovImg = $("#rovImg"), rcard = $("#rcard"), rmix = $("#rmix");
-let cur = null;
+let cur = null, night = false;
+const rSrc = (r) => img(r.night && night ? r.id + "_n" : r.id);
+function setNight(n) { night = n; $$("[data-dn]").forEach((b) => b.classList.toggle("on", (b.dataset.dn === "n") === n)); if (cur) rovImg.src = rSrc(cur); }
+$$("[data-dn]").forEach((b) => b.addEventListener("click", () => setNight(b.dataset.dn === "n")));
 function openRender(id) {
   const r = RMAP[id]; if (!r) return;
   cur = r; setPanelsFor(r); pinEls.forEach(({ el }) => (el.style.display = "none"));
   const fc = r.lens > 60 ? r.floor : null;   // 층 잘라내기는 아이소 컷만 (실내 컷은 천장이 있어야 함)
   clip.floor = fc || null; clip.sec = r.sec || null; applyClip(); setLabels(null);
   if (groups["주변건물"]) groups["주변건물"].visible = !fc && $("#ctxToggle").checked;
-  rov.classList.remove("show"); rovImg.src = img(id);
-  const ch = CHAPTERS.find(([k]) => k === r.ch);
-  $("#rcTag").textContent = `${ch[1]} — ${ch[2]}`; $("#rcTitle").textContent = r.t; $("#rcNote").textContent = r.n;
-  $("#rcIdx").textContent = `${ORDER.indexOf(r) + 1} / ${ORDER.length}`;
+  rov.classList.remove("show"); rovImg.src = rSrc(r);
+  const ch = CHAPTERS.find(([k]) => k === r.ch) || ["tour", "둘러보기 실사", "3D 같은 시점 → GPT 실사 · 슬라이더로 3D와 오가기"];
+  $("#rcTag").textContent = `${ch[1]} — ${ch[2]}`; $("#rcDN").hidden = !r.night; $("#rcPrev").hidden = $("#rcNext").hidden = r.ch === "tour"; $("#rcTitle").textContent = r.t; $("#rcNote").textContent = r.n;
+  $("#rcIdx").textContent = r.ch === "tour" ? "" : `${ORDER.indexOf(r) + 1} / ${ORDER.length}`;
   rcard.hidden = false; rmix.value = 1; rov.style.opacity = "";
   controls.minDistance = 0.3; controls.maxPolarAngle = Math.PI;   // 중정 올려보기 같은 아래→위 시점 허용
   tween = { c0: camera.position.clone(), t0: controls.target.clone(), c1: P(...r.cam), t1: P(...r.tgt), s: performance.now(), d: 1500,
@@ -265,7 +268,7 @@ rmix.addEventListener("input", () => { rov.style.opacity = rmix.value; });
 $("#rcPrev").addEventListener("click", () => step(-1));
 $("#rcNext").addEventListener("click", () => step(1));
 $("#rcClose").addEventListener("click", () => closeRender());
-$("#rcZoom").addEventListener("click", () => { if (cur) API.zoom(`render/${cur.id}.jpg`); });
+$("#rcZoom").addEventListener("click", () => { if (cur) API.zoom(rSrc(cur).slice(7)); });
 controls.addEventListener("start", () => { if (cur && !tween) { rmix.value = 0; rov.style.opacity = 0; } });   // 드래그하면 3D 로
 addEventListener("keydown", (e) => {
   if (!cur || document.querySelector("dialog[open]")) return;
@@ -350,5 +353,6 @@ addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; cam
 renderer.setAnimationLoop((now) => { stepTween(now); controls.update(); updateOccluders(now); placeLabels(); renderer.render(scene, camera); });
 
 goView("overview", true); updateSun();
+window.__m = { THREE, scene, camera, renderer, controls, openRender, P, groups };   // 실사 바탕 캡처용 (tour_capture)
 document.getElementById("viewPanel").hidden = false;
 load().catch((e) => { document.getElementById("loading").textContent = "모델을 불러오지 못했습니다: " + e.message; });

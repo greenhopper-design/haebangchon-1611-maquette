@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>해방촌 16-11 · 세 시간의 집 — Interactive Maquette</title>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="style.css?v=41">
+<link rel="stylesheet" href="style.css?v=43">
 <script type="importmap">
 { "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/" } }
@@ -111,6 +111,7 @@
 
 <section class="rcard" id="rcard" hidden aria-label="렌더">
   <p class="rc-tag" id="rcTag"></p><h2 id="rcTitle"></h2><p class="rc-note" id="rcNote"></p>
+  <div class="chips rc-dn" id="rcDN" role="group" aria-label="낮과 밤" hidden><button data-dn="d" class="chip on">낮</button><button data-dn="n" class="chip">밤</button></div>
   <label class="rc-mix">3D<input type="range" id="rmix" min="0" max="1" step="0.01" value="1" aria-label="3D와 렌더 겹쳐 보기">렌더</label>
   <div class="rc-btns"><button id="rcPrev" aria-label="이전">←</button><span id="rcIdx"></span><button id="rcNext" aria-label="다음">→</button><button id="rcZoom">크게</button><button id="rcClose">3D로</button></div>
 </section>

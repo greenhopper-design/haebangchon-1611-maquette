@@ -154,3 +154,5 @@ body.gal .rcard { bottom: 300px; }
 .sh-body p { margin: 8px 0 0; font-size: 13px; color: var(--mute); }
 .steps6 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; }
 @media (max-width: 900px) { #sheets { grid-template-columns: 1fr; } .sh-nav { display: none; } .steps6 { grid-template-columns: 1fr 1fr; } }
+.rc-dn { margin: 0 0 10px; } .rc-dn[hidden], .rc-btns button[hidden] { display: none; }
+.rc-dn button { border-color: #ddd; padding: 5px 16px; } .rc-dn button.on { background: var(--ink); color: #fff; border-color: var(--ink); }

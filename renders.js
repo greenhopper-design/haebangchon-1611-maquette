@@ -33,8 +33,21 @@ export const RENDERS = [
   { id: "V60", ch: "sec", t: "단면투시 A — 빨래방 · 아이방 · 중정 · 뒤쪽 방", n: "±0 / +3.8 / +7.5. 나무가 세 층을 관통하고, 세 세대가 중정을 나눠 쓴다.", cam: [17, 5.2, 5.0], tgt: [0, 5.2, 4.6], lens: 24, sec: "A" },
 ];
 export const FILM = { src: "render/film.mp4", t: "렌더 영상 — 이전 안 v3 (6컷 28초, GPT 첫 프레임 + 드리미나)" };
+// 둘러보기 실사 (2026-12-01): 웹 3D 의 같은 시점 화면(회색 원기둥 = 사람 자리) → GPT(Codex) 실사. 낮 = T_x.jpg, 밤 = T_x_n.jpg
+// lens = 12/tan(VIEWS.fov/2) 로 3D 시점과 같은 화각, ch "tour" 는 갤러리 20장에 안 넣는다
+const T = (id, view, t, n, cam, tgt, lens, floor) => ({ id, ch: "tour", view, t, n, cam, tgt, lens, floor, night: true });
+export const TOUR = [
+  T("T_overview", "overview", "조감 — 실사", "해방촌 언덕 벽돌 다세대 사이의 3층. 3D 와 같은 자리에서 찍은 사진처럼.", [-16, -44, 50], [4.5, 5.0, 2.0], 38),
+  T("T_street", "street", "신흥로 가로 — 실사", "두 아치(필로티 주차 · 동네 빨래방)와 2층 스틸 창, 3층 퍼골라.", [2.2, -7.6, 1.6], [4.5, 2.0, 4.6], 20),
+  T("T_court", "court", "중정 — 실사", "나무 한 그루를 세 층의 유리가 같이 본다.", [4.1, 4.7, 1.5], [6.4, 8.4, 5.5], 16.5),
+  T("T_terrace", "terrace", "3층 테라스 — 실사", "퍼골라 아래 테라스와 유리 식당, 너머로 해방촌 지붕.", [1.6, 0.9, 9.1], [8.0, 4.5, 8.4], 20),
+  T("T_north", "north", "정북 사선 — 실사", "16-9 쪽(북)에서 본 뒷면. 정북일조 사선 안으로 3층이 물러난다.", [-6, 24, 16], [3.5, 6.0, 5.0], 38),
+  T("T_iso1", null, "1층 단면 모형 — 실사", "FL+1.3 m 에서 자른 1층: 빨래방 · 필로티 주차 · 현관홀 · 중정 · 부모님 방.", ISO.cam, [4.5, 5.5, 2.0], ISO.lens, "1"),
+  T("T_iso2", null, "2층 단면 모형 — 실사", "거실(가족실) · 아이방 둘 · 욕실 · 계단홀.", ISO.cam, [4.5, 5.5, 2.0], ISO.lens, "2"),
+  T("T_iso3", null, "3층 단면 모형 — 실사", "주방·식당 · 안방 · 욕실 · 전면 테라스와 퍼골라.", ISO.cam, [4.5, 5.5, 2.0], ISO.lens, "3"),
+];
 export const img = (id) => `assets/render/${id}.jpg`;
-// 뷰 / 층 / 단면 패널에 붙일 렌더
-export const byView = (k) => RENDERS.filter((r) => r.view === k || (k === "overview" && r.ch === "site" && !r.view));
-export const byFloor = (f) => RENDERS.filter((r) => (f === "all" ? r.ch === "site" && r.lens > 60 : r.floor === f));
+// 뷰 / 층 / 단면 패널에 붙일 렌더 (둘러보기 실사가 맨 앞)
+export const byView = (k) => [...TOUR.filter((r) => r.view === k), ...RENDERS.filter((r) => r.view === k || (k === "overview" && r.ch === "site" && !r.view))];
+export const byFloor = (f) => [...TOUR.filter((r) => r.floor === f), ...RENDERS.filter((r) => (f === "all" ? r.ch === "site" && r.lens > 60 : r.floor === f))];
 export const bySec = (s) => RENDERS.filter((r) => (s === "none" ? r.ch === "court" : r.sec === s));
